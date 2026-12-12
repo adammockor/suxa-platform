@@ -65,23 +65,21 @@ test('creation stores the latest Stripe state for the mapped user', async () => 
   ]);
 });
 
-test('Stripe timestamps keep their UTC instant', async ({ skip }) => {
-  const { upsert } = setup();
+test.each([
+  ['epoch', '1970-01-02T00:00:00.000Z', '1970-01-03T00:00:00.000Z'],
+  ['spring', '2025-03-30T00:59:59.000Z', '2025-03-30T01:00:00.000Z'],
+  ['autumn', '2025-10-26T00:59:59.000Z', '2025-10-26T01:00:00.000Z']
+])('Stripe timestamps keep their UTC instant (%s)', async (_, start, end) => {
+  const { upsert } = setup({
+    current_period_start: Date.parse(start) / 1000,
+    current_period_end: Date.parse(end) / 1000
+  });
   await manageSubscriptionStatusChange('sub_1', 'cus_1', true);
-  const [row] = upsert.mock.calls[0][0];
-  const dates = [row.created, row.current_period_start, row.current_period_end];
-  const expected = [86400, 86400, 172800].map((s) =>
-    new Date(s * 1000).toISOString()
-  );
-  if (
-    process.env.STRICT_DATES !== '1' &&
-    dates.every(
-      (date, i) => Date.parse(date) - Date.parse(expected[i]) === 1800000
-    )
-  ) {
-    skip('Known 30-minute offset in toDateTime, see maintenance #05');
-  }
-  expect(dates).toEqual(expected);
+  expect(upsert.mock.calls[0][0][0]).toMatchObject({
+    created: '1970-01-02T00:00:00.000Z',
+    current_period_start: start,
+    current_period_end: end
+  });
 });
 
 test('creation copies complete billing details to the same customer and user', async () => {
@@ -135,13 +133,10 @@ test.each([
       canceled_at: state.canceled_at,
       ended_at: state.ended_at
     };
-    // Allow only a uniform legacy offset (maintenance #05) or correct UTC.
-    const offsets = new Set<number>();
     for (const [field, seconds] of Object.entries(timestamps)) {
       if (seconds === undefined) expect(row[field]).toBeNull();
-      else offsets.add(Date.parse(row[field]) - seconds * 1000);
+      else expect(Date.parse(row[field])).toBe(seconds * 1000);
     }
-    expect([new Set([0]), new Set([1800000])]).toContainEqual(offsets);
     expect(update).not.toHaveBeenCalled();
     expect(stripeClient.customers.update).not.toHaveBeenCalled();
   }
