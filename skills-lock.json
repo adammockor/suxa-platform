@@ -1,5 +1,82 @@
 {
   "skills": {
+    "connect-recommend": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "7b41ace66a33e85c9dfef6f53aadfd000b558d9e82f2e0ac6d19db4065902221",
+      "skillPath": "skills/connect-recommend/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "connect-required-verification-information": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "befbbfa39b9d9e703f366f2eb5bb9918ccd930cbb37376a555e43fcc767e89e0",
+      "skillPath": "skills/connect-required-verification-information/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "metronome": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "df7120c011045d316246d1eeb97269b213083958ec0585dee8e579d91a70e894",
+      "skillPath": "skills/metronome/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-apps": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "629afb9d5175395ad5972a9af7edd2a217f2b75a952b16c8bddaa756d4d306bb",
+      "skillPath": "skills/stripe-apps/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-best-practices": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "45e3a105cdd7a36e1a158dd5d68a55a55112cdd6c2e2fefe3877feb11bfda1db",
+      "skillPath": "skills/stripe-best-practices/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-bfcm-dashboard": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "7474500cd0584c486e44aa8e58d94ad366021e9f26f395fcdc579e8b07241ba0",
+      "skillPath": "skills/stripe-bfcm-dashboard/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-directory": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "8fab3ccbd0455b39393bbb6f9d255a2391e79264c2421cb2a29da81e1f4422f4",
+      "skillPath": "skills/stripe-directory/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-docs": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "e4d4628efd7efb5558971920fcbf94176691fa279990a9a8b0833c12bf54bc0d",
+      "skillPath": "skills/stripe-docs/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-implementation-planner": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "78a73742ae5e09540bfdeede9a86affc302008023f534e57ca8814ff445d6628",
+      "skillPath": "skills/stripe-implementation-planner/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-pay": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "89ed0d2b8bb18c48dc84911c9be6ab63ed1e65f579a605f7fbc78633d5bb7a77",
+      "skillPath": "skills/stripe-pay/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
+    "stripe-projects": {
+      "commit": "ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0",
+      "computedHash": "2120e59380665d8791464d6f435c940e32f6d0fabdaf11fabcf1e18984d0d49f",
+      "skillPath": "skills/stripe-projects/SKILL.md",
+      "source": "stripe/ai",
+      "sourceType": "github"
+    },
     "supabase": {
       "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
       "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1",
