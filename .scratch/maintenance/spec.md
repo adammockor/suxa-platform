@@ -9,3 +9,4 @@ Tieto úlohy sú mimo [aktuálnej migrácie](../dependency-upgrade/spec.md). Pre
 - [03 · Posúdiť GitHub Actions](issues/03-ci.md)
 - [04 · Prehodnotiť Stripe a Resend](issues/04-sdk-review.md)
 - [05 · Preveriť prevod časov predplatného zo Stripe](issues/05-stripe-timestamps.md)
+- [06 · Opraviť návratovú adresu zákazníckeho portálu](issues/06-portal-return-url.md)

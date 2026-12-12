@@ -71,6 +71,6 @@ Z 76 testov päť overuje [infraštruktúru](../../../tests/clients.test.ts). Po
 - **B** Profilová akcia sa pri neoverenej identite pokúsi o zápis. Simulovaná databáza ho odmietne.
 - **C** Časy Stripe sú v UTC posunuté o 30 minút. Podrobnosti sleduje [údržba 05](../../maintenance/issues/05-stripe-timestamps.md).
 - **D** Anonymný checkout skúsi vytvoriť zákazníka a uložiť prázdne ID. Po odmietnutí zápisu v teste platobná relácia nevznikne.
-- **E** Návratová cesta portálu obsahuje `//member` namiesto `/member`.
+- **E** Návratová cesta portálu obsahuje `//member` namiesto `/member`. Dopad v prehliadači zostáva neoverený. Reprodukciu sleduje [údržba 06](../../maintenance/issues/06-portal-return-url.md).
 
 Pred nasadením odporúčam vyriešiť A, B a D. Po každej aktualizácii porovnať konkrétne zlyhania v prísnom režime. Samotný úspech bežného behu ich nevylučuje.
