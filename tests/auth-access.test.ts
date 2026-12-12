@@ -1,3 +1,4 @@
+import './server-context';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { isValidElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -12,12 +13,6 @@ import thankYou from '@/app/member/thank-you/page';
 import { update } from '@/app/profile/actions';
 import { admin, supabase } from './clients';
 
-// Node runs outside Next's React Server Components request context.
-vi.mock('react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('react')>()),
-  cache: (fn: unknown) => fn
-}));
-vi.mock('next/headers', () => ({ cookies: () => ({}) }));
 vi.mock('next/navigation', () => ({
   redirect(path: string) {
     throw new Error('redirect:' + path);

@@ -8,3 +8,4 @@ Tieto úlohy sú mimo [aktuálnej migrácie](../dependency-upgrade/spec.md). Pre
 - [02 · Posúdiť Dependabot](issues/02-dependabot.md)
 - [03 · Posúdiť GitHub Actions](issues/03-ci.md)
 - [04 · Prehodnotiť Stripe a Resend](issues/04-sdk-review.md)
+- [05 · Preveriť prevod časov predplatného zo Stripe](issues/05-stripe-timestamps.md)
