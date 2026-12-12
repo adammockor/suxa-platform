@@ -173,28 +173,24 @@ test('the portal links a newly created customer to the authenticated user', asyn
   });
 });
 
-test('the portal returns existing customers to the membership page', async ({
-  skip
-}) => {
-  const { match, insert } = customerMapping('cus_existing');
-  stripe.billingPortal.sessions.create.mockResolvedValue({
-    url: 'https://billing.example.invalid/portal'
-  });
-  const response = await portal(portalRequest());
-  expect(response.status).toBe(200);
-  expect(match).toHaveBeenCalledWith('id', user.id);
-  expect(insert).not.toHaveBeenCalled();
-  expect(stripe.customers.create).not.toHaveBeenCalled();
-  const [[params]] = stripe.billingPortal.sessions.create.mock.calls;
-  expect(params.customer).toBe('cus_existing');
-  if (
-    process.env.STRICT_PAYMENTS !== '1' &&
-    params.return_url === site + '//member'
-  ) {
-    skip('#07: duplicate slash in portal return URL');
+test.each([site, site + '/'])(
+  'the portal returns existing customers to the membership page from %s',
+  async (baseUrl) => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', baseUrl);
+    const { match, insert } = customerMapping('cus_existing');
+    stripe.billingPortal.sessions.create.mockResolvedValue({
+      url: 'https://billing.example.invalid/portal'
+    });
+    const response = await portal(portalRequest());
+    expect(response.status).toBe(200);
+    expect(match).toHaveBeenCalledWith('id', user.id);
+    expect(insert).not.toHaveBeenCalled();
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    const [[params]] = stripe.billingPortal.sessions.create.mock.calls;
+    expect(params.customer).toBe('cus_existing');
+    expect(params.return_url).toBe(site + '/member');
   }
-  expect(params.return_url).toBe(site + '/member');
-});
+);
 
 test('an anonymous portal request fails before any customer lookup', async () => {
   supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
