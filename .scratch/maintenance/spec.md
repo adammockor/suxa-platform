@@ -1,0 +1,10 @@
+# Odložená údržba
+
+Tieto úlohy sú mimo [aktuálnej migrácie](../dependency-upgrade/spec.md). Pred realizáciou ich samostatne posúdiť. Nové nesúvisiace chyby zapisovať s postupom reprodukcie a dopadom bez citlivých údajov.
+
+## Úlohy
+
+- [01 · Odstrániť ignorovanie typových chýb](issues/01-typescript.md)
+- [02 · Posúdiť Dependabot](issues/02-dependabot.md)
+- [03 · Posúdiť GitHub Actions](issues/03-ci.md)
+- [04 · Prehodnotiť Stripe a Resend](issues/04-sdk-review.md)
