@@ -27,4 +27,6 @@ Spustiť pnpm test dvakrát s čistým stavom a skontrolovať rozdiel lock súbo
 - `tsc --noEmit --incremental false` skončilo s kódom 2. Výstup je identický s #01 vrátane všetkých 10 pôvodných chýb.
 - Lock súbor má iba prírastky pre Vitest a jeho strom. Produkčné závislosti a aplikačný kód ostali bez zmien.
 
-Pre #03–06 pridávať súbory `tests/**/*.test.ts`. Importovať náhrady z `@/tests/clients` a odpovede nastavovať pre každý test samostatne. `admin` je oddelený od používateľského `supabase`. Nastavenie v `tests/setup.ts` nahrádza SDK pred importom aplikácie a odmieta neočakávaný fetch počas testov. Nie je to systémové blokovanie siete. Scenáre P0/P1 ešte nie sú overené.
+Pre #03–06 pridávať súbory `tests/**/*.test.ts`. Importovať náhrady z `@/tests/clients` a odpovede nastavovať pre každý test samostatne. `admin` je oddelený od používateľského `supabase`. Nastavenie v `tests/setup.ts` nahrádza SDK pred importom aplikácie a odmieta neočakávaný fetch už pri importe. Nie je to systémové blokovanie siete. Scenáre P0/P1 ešte nie sú overené.
+
+Po kontrole kódu pribudol piaty test na fetch pri importe aj počas testu. Pôvodný beforeEach pri importe nestačil. Po oprave prešlo 5/5 v oboch behoch bez cache.

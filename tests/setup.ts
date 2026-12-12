@@ -1,11 +1,10 @@
-import { beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { admin, sendEmail, stripeClient, supabase } from './clients';
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', async () => {
-    throw new Error('Unexpected fetch in offline test');
-  });
-});
+// Keep this as the worker's default when Vitest restores per-test stubs.
+globalThis.fetch = async () => {
+  throw new Error('Unexpected fetch in offline test');
+};
 
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
 

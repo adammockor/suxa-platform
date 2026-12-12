@@ -4,6 +4,16 @@ import { getMembers } from '@/utils/supabase-admin';
 import { sendEmailWelcome } from '@/utils/resend';
 import { admin, sendEmail } from './clients';
 
+const importFetch = globalThis.fetch;
+
+test('fetch is offline during imports and tests', async () => {
+  for (const request of [importFetch, globalThis.fetch]) {
+    await expect(request('data:text/plain,probe')).rejects.toThrow(
+      'Unexpected fetch in offline test'
+    );
+  }
+});
+
 test('welcome mail stays in the test process', async () => {
   const email = 'member@example.invalid';
   await sendEmailWelcome({ email, endPeriod: '1.1.2030' });
