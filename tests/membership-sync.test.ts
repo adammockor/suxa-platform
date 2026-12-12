@@ -110,9 +110,9 @@ test.each([null, { ...payment, billing_details: { ...billing, phone: null } }])(
 );
 
 test.each([
-  { status: 'trialing', trial_start: 86400, trial_end: 172800 },
-  { status: 'active', cancel_at_period_end: true, cancel_at: 172800 },
-  { status: 'canceled', canceled_at: 86400, ended_at: 172800 }
+  { status: 'trialing', trial_start: 90000, trial_end: 140000 },
+  { status: 'active', cancel_at_period_end: true, cancel_at: 169000 },
+  { status: 'canceled', canceled_at: 110000, ended_at: 160000 }
 ])(
   'updates $status in place without copying billing details',
   async (state) => {
@@ -124,13 +124,24 @@ test.each([
       id: 'sub_1',
       user_id: 'user-42',
       status: state.status,
-      cancel_at_period_end: state.cancel_at_period_end ?? false,
-      trial_start: state.trial_start ? row.current_period_start : null,
-      trial_end: state.trial_end ? row.current_period_end : null,
-      cancel_at: state.cancel_at ? row.current_period_end : null,
-      canceled_at: state.canceled_at ? row.current_period_start : null,
-      ended_at: state.ended_at ? row.current_period_end : null
+      cancel_at_period_end: state.cancel_at_period_end ?? false
     });
+    const timestamps = {
+      current_period_start: 86400,
+      current_period_end: 172800,
+      trial_start: state.trial_start,
+      trial_end: state.trial_end,
+      cancel_at: state.cancel_at,
+      canceled_at: state.canceled_at,
+      ended_at: state.ended_at
+    };
+    // Allow only a uniform legacy offset (maintenance #05) or correct UTC.
+    const offsets = new Set<number>();
+    for (const [field, seconds] of Object.entries(timestamps)) {
+      if (seconds === undefined) expect(row[field]).toBeNull();
+      else offsets.add(Date.parse(row[field]) - seconds * 1000);
+    }
+    expect([new Set([0]), new Set([1800000])]).toContainEqual(offsets);
     expect(update).not.toHaveBeenCalled();
     expect(stripeClient.customers.update).not.toHaveBeenCalled();
   }

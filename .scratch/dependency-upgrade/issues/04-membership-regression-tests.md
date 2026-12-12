@@ -24,7 +24,7 @@ Porovnať simulované zápisy a výsledok getSubscription s inventárom vrátane
 
 - P0 v `tests/membership-sync.test.ts` overuje mapovanie zákazníka, načítanie zo Stripe, zápis stavu vrátane plánovaného a dokončeného zrušenia, podmienky prenosu fakturačných údajov a zastavenie pri chýbajúcom zákazníkovi či chybe zápisu.
 - P1 v `tests/membership-selection.test.ts` overuje výber active a trialing, vylúčenie canceled, chýbajúce údaje a chybu čítania. Adresár žiada iba active od najnovšieho obdobia a načíta e-mail iba pri súhlase.
-- Simulované sú SDK a serverový kontext. Testy neoverujú skutočnú databázu, jej prístupové pravidlá, Stripe, UI ani smerovanie udalostí cez webhook (#05).
+- Simulované sú SDK a serverový kontext. Testy neoverujú skutočnú databázu, jej prístupové pravidlá, Stripe, načítanie ponuky aktívnych produktov a cien na /member, UI ani smerovanie udalostí cez webhook (#05).
 
 V bežnom behu #04 prešlo 15 zo 16 testov. Pri presne známom posune časov sa kontrola označí ako preskočená. V prísnom režime zlyhala na rozdiele +30 minút v UTC. Reprodukciu a dopad sleduje [údržba 05](../../maintenance/issues/05-stripe-timestamps.md). Zahrnúť do vyhodnotenia #07.
 
