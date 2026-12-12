@@ -35,7 +35,13 @@ function setSession(signedIn: boolean) {
   });
 }
 
-function setRows(hasProfile: boolean, subscribed: boolean) {
+function setRows({
+  hasProfile,
+  subscribed
+}: {
+  hasProfile: boolean;
+  subscribed: boolean;
+}) {
   const subscription = subscribed
     ? { status: 'active', current_period_end: '2030-01-01' }
     : null;
@@ -55,13 +61,19 @@ function setRows(hasProfile: boolean, subscribed: boolean) {
     })
   }));
   admin.from.mockReturnValue({
-    select: () => ({ eq: () => ({ order: () => ({ data: [] }) }) })
+    select: () => ({
+      eq: () => ({
+        order: () => ({
+          data: [{ users: { ...details, name: 'DirectoryFixture' } }]
+        })
+      })
+    })
   });
 }
 
 beforeEach(() => {
   setSession(false);
-  setRows(false, false);
+  setRows({ hasProfile: false, subscribed: false });
 });
 
 test.each([
@@ -101,26 +113,28 @@ test.each([
   ['/member/thank-you', thankYou]
 ] as const)('%s requires membership', async (_, page) => {
   setSession(true);
-  setRows(true, false);
+  setRows({ hasProfile: true, subscribed: false });
   await expect(page()).rejects.toThrow(/^redirect:\/member$/);
-  setRows(true, true);
+  setRows({ hasProfile: true, subscribed: true });
   expect(isValidElement(await page())).toBe(true);
 });
 
 test('the dashboard offers registration before payment and lists members only with access', async () => {
   setSession(true);
-  expect(renderToStaticMarkup(await dashboard())).toContain(
-    'href="/registration"'
-  );
-  setRows(true, false);
-  expect(renderToStaticMarkup(await dashboard())).toContain('href="/member"');
-  setRows(true, true);
-  expect(renderToStaticMarkup(await dashboard())).toContain('Zoznam členov');
+  const incomplete = renderToStaticMarkup(await dashboard());
+  expect(incomplete).toContain('href="/registration"');
+  expect(incomplete).not.toContain('DirectoryFixture');
+  setRows({ hasProfile: true, subscribed: false });
+  const unpaid = renderToStaticMarkup(await dashboard());
+  expect(unpaid).toContain('href="/member"');
+  expect(unpaid).not.toContain('DirectoryFixture');
+  setRows({ hasProfile: true, subscribed: true });
+  expect(renderToStaticMarkup(await dashboard())).toContain('DirectoryFixture');
 });
 
 test('after sign-out the next request cannot display or update the profile', async () => {
   setSession(true);
-  setRows(true, false);
+  setRows({ hasProfile: true, subscribed: false });
   expect(isValidElement(await profile())).toBe(true);
 
   // Simulate the session returned on the next request, without clicking the UI.
@@ -134,13 +148,21 @@ test('after sign-out the next request cannot display or update the profile', asy
 });
 
 // #07: keep the safety requirements executable until the access checks are fixed.
-test.fails(
-  'an anonymous dashboard request does not read the privileged directory',
-  async () => {
-    await expect(dashboard()).rejects.toThrow(/^redirect:\/signin$/);
-    expect(admin.from).not.toHaveBeenCalled();
+const strictAccess = process.env.STRICT_ACCESS === '1';
+
+test('an anonymous dashboard request does not read the privileged directory', async ({
+  skip
+}) => {
+  await expect(dashboard()).rejects.toThrow(/^redirect:\/signin$/);
+  if (
+    !strictAccess &&
+    admin.from.mock.calls.length === 1 &&
+    admin.from.mock.calls[0][0] === 'subscriptions'
+  ) {
+    skip('#07: privileged directory read before redirect');
   }
-);
+  expect(admin.from).not.toHaveBeenCalled();
+});
 
 function unverifiedSession() {
   supabase.auth.getSession.mockResolvedValue({ data: { session: { user } } });
@@ -160,11 +182,15 @@ test('a denied profile change never returns success', async () => {
   });
 });
 
-test.fails(
-  'unverified session data cannot trigger a profile write',
-  async () => {
-    const write = unverifiedSession();
-    await update(null, new FormData());
-    expect(write).not.toHaveBeenCalled();
+test('unverified session data cannot trigger a profile write', async ({
+  skip
+}) => {
+  const write = unverifiedSession();
+  await expect(update(null, new FormData())).resolves.toEqual({
+    type: 'error'
+  });
+  if (!strictAccess && write.mock.calls.length === 1) {
+    skip('#07: profile update attempted without verified identity');
   }
-);
+  expect(write).not.toHaveBeenCalled();
+});

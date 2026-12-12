@@ -30,9 +30,9 @@ Kontroly sú implementované. Dve bezpečnostné očakávania súčasná apliká
 
 ### Odchýlky pre #07
 
-Pri prvom behu ako bežné testy obe kontroly zlyhali presne na jednom neočakávanom volaní. Sú označené `test.fails`, aby oprava upozornila na potrebu odstrániť tento príznak. Pri zmene správania overiť aj dôvod zlyhania.
+Pred #07 spustiť `STRICT_ACCESS=1 pnpm test tests/auth-access.test.ts`. Obe kontroly zlyhávajú na jednom neočakávanom volaní. Bežný beh vykoná scenáre a po overení odpovede pri známej odchýlke označí kontrolu ako preskočenú. Nesúvisiace výnimky zlyhajú. Po oprave odstrániť podmienené preskočenie.
 
 1. Anonymný dashboard presmeruje na /signin, ale už spustil čítanie cez admin.from. Test nepreukazuje sprístupnenie zoznamu návštevníkovi.
 2. Ak relácia obsahuje používateľa a overenie identity by ho odmietlo, update napriek tomu zavolá databázový zápis. Simulované odmietnutie databázou vedie k odpovedi error. Pri úplne chýbajúcej relácii sa zápis správne nespustí.
 
-`pnpm test --no-cache` nad celou sadou priniesol 27 úspešných testov a 2 očakávané zlyhania (29 spolu). Z toho #03 pridáva 22 úspešných a 2 očakávané zlyhania. Výstup `tsc --noEmit --incremental false` sa presne zhoduje s #01 (10 pôvodných chýb, návratový kód 2).
+`pnpm test --no-cache` nad celou sadou priniesol 27 úspešných testov a 2 preskočené kontroly (29 spolu). Z toho #03 pridáva 22 úspešných a 2 preskočené. V statickom HTML sú údaje testovacieho člena prítomné iba pri členstve. Výstup `tsc --noEmit --incremental false` sa presne zhoduje s #01 (10 pôvodných chýb, návratový kód 2).
