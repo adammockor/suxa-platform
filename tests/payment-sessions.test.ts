@@ -1,3 +1,4 @@
+import './server-context';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { POST as checkout } from '@/app/api/create-checkout-session/route';
 import { POST as portal } from '@/app/api/create-portal-link/route';
@@ -27,33 +28,42 @@ function customerMapping(customer: string | null) {
   return { match, insert };
 }
 
-test('anonymous checkout is refused before customer creation', async ({
-  skip
-}) => {
+test('anonymous checkout is refused before customer creation', async () => {
   supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
-  const { insert } = customerMapping(null);
-  stripe.customers.create.mockResolvedValue({ id: 'cus_1' });
-  insert.mockResolvedValue({ error: new Error('Missing user') });
   const response = await checkout(checkoutRequest());
+  expect(admin.from).not.toHaveBeenCalled();
   expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
-  if (
-    process.env.STRICT_ACCESS !== '1' &&
-    response.status === 500 &&
-    stripe.customers.create.mock.calls.length === 1 &&
-    insert.mock.calls.length === 1
-  ) {
-    expect(stripe.customers.create).toHaveBeenCalledWith({
-      metadata: { supabaseUUID: '' }
-    });
-    expect(insert).toHaveBeenCalledWith([
-      { id: '', stripe_customer_id: 'cus_1' }
-    ]);
-    skip('#07: anonymous checkout attempts customer creation and mapping');
-  }
   expect(stripe.customers.create).not.toHaveBeenCalled();
-  expect(insert).not.toHaveBeenCalled();
-  expect([401, 403]).toContain(response.status);
+  expect(response.status).toBe(401);
 });
+
+test('anonymous checkout is refused even without a request body', async () => {
+  supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
+  const response = await checkout(
+    new Request(site + '/api/create-checkout-session', { method: 'POST' })
+  );
+  expect(response.status).toBe(401);
+  expect(admin.from).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['checkout', checkout, checkoutRequest],
+  ['portal', portal, portalRequest]
+] as const)(
+  '%s denies a user returned with an auth error',
+  async (_, handler, request) => {
+    supabase.auth.getUser.mockResolvedValue({
+      data: { user },
+      error: new Error('Invalid')
+    });
+    const response = await handler(request());
+    expect(response.status).toBe(401);
+    expect(admin.from).not.toHaveBeenCalled();
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
+  }
+);
 
 test('checkout uses the signed-in customer and the selected recurring price', async () => {
   const { match, insert } = customerMapping('cus_existing');
@@ -151,8 +161,8 @@ test('the portal returns existing customers to the membership page', async ({
 test('an anonymous portal request fails before any customer lookup', async () => {
   supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
   const response = await portal(portalRequest());
-  expect(response.status).toBe(500);
-  expect(await response.json()).toMatchObject({ error: { statusCode: 500 } });
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({ error: { statusCode: 401 } });
   expect(admin.from).not.toHaveBeenCalled();
   expect(stripe.customers.create).not.toHaveBeenCalled();
   expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();

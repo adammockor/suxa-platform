@@ -1,17 +1,11 @@
 'use server';
 
-import { createServerActionClient } from '@supabase/auth-helpers-nextjs';
-import { getSession } from '../supabase-server';
-import { Database } from '@/types_db';
-import { cookies } from 'next/headers';
+import { authenticatedClient } from '../supabase-mutations';
 import { revalidatePath } from 'next/cache';
 
 // TODO: do not't pass formData to action - do it in the form itself and type the acction
 export async function update(_: any, formData: FormData) {
-  const supabase = createServerActionClient<Database>({ cookies });
-  const session = await getSession();
-  const user = session?.user;
-
+  const { supabase, user } = await authenticatedClient();
   if (!user) {
     return { type: 'error' };
   }
@@ -50,7 +44,7 @@ export async function update(_: any, formData: FormData) {
       // gdpr_consents is not always a option
       gdpr_consent: gdpr_consent === null ? undefined : gdpr_consent === 'on'
     })
-    .eq('id', user?.id);
+    .eq('id', user.id);
 
   if (usersError) {
     console.log(usersError);
@@ -58,7 +52,7 @@ export async function update(_: any, formData: FormData) {
     return { type: 'error' };
   }
 
-  console.log(`User ${user?.id} profile updated`);
+  console.log(`User ${user.id} profile updated`);
 
   revalidatePath('/profile');
 

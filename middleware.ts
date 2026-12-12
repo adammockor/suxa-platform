@@ -1,12 +1,25 @@
-import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs'
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server';
+import { requestClient } from '@/app/supabase-ssr';
 
-import type { NextRequest } from 'next/server'
-import type { Database } from '@/types_db'
+// Static assets and Stripe webhooks do not use the visitor's session.
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|api/webhooks|favicon.ico|.*\\.(?:svg|png|doc)$).*)'
+  ]
+};
 
-export async function middleware(req: NextRequest) {
-  const res = NextResponse.next()
-  const supabase = createMiddlewareClient<Database>({ req, res })
-  await supabase.auth.getSession()
-  return res
+export async function middleware(request: NextRequest) {
+  const response = NextResponse.next();
+  const supabase = requestClient(request, response);
+  await supabase.auth.getUser();
+
+  // Forward refreshed cookies to Server Components on this same request.
+  const changes = response.cookies.getAll();
+  if (!changes.length) return response;
+  const forwarded = NextResponse.next({
+    request: { headers: request.headers },
+    headers: response.headers
+  });
+  for (const cookie of changes) forwarded.cookies.set(cookie);
+  return forwarded;
 }

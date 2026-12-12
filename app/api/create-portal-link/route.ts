@@ -1,21 +1,20 @@
-import { cookies } from 'next/headers';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { authenticatedClient } from '@/app/supabase-mutations';
 import { stripe } from '@/utils/stripe';
 import { createOrRetrieveCustomer } from '@/utils/supabase-admin';
 import { getURL } from '@/utils/helpers';
-import { Database } from '@/types_db';
 
 export async function POST(req: Request) {
   if (req.method === 'POST') {
     try {
-      const supabase = createRouteHandlerClient<Database>({cookies});
-      const {
-        data: { user }
-      } = await supabase.auth.getUser();
-
-      if (!user) throw Error('Could not get user');
+      const { user } = await authenticatedClient();
+      if (!user) {
+        return Response.json(
+          { error: { statusCode: 401, message: 'Unauthorized' } },
+          { status: 401 }
+        );
+      }
       const customer = await createOrRetrieveCustomer({
-        uuid: user.id || '',
+        uuid: user.id,
         email: user.email || ''
       });
 

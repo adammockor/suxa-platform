@@ -1,6 +1,6 @@
 import {
   getUserDetails,
-  getSession,
+  getUser,
   getSubscription
 } from '@/app/supabase-server';
 import { redirect } from 'next/navigation';
@@ -10,13 +10,11 @@ import cn from 'classnames';
 import button from '@/components/ui/Button/Button.module.css';
 
 export default async function Profile() {
-  const [session, userDetails, subscription] = await Promise.all([
-    getSession(),
+  const [user, userDetails, subscription] = await Promise.all([
+    getUser(),
     getUserDetails(),
     getSubscription()
   ]);
-
-  const user = session?.user;
 
   if (!user || !userDetails) {
     redirect('/signin');

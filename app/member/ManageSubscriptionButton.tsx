@@ -3,14 +3,9 @@
 import Button from '@/components/ui/Button';
 import { postData } from '@/utils/helpers';
 
-import { Session } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 
-interface Props {
-  session: Session | null;
-}
-
-export default function ManageSubscriptionButton({ session }: Props) {
+export default function ManageSubscriptionButton() {
   const router = useRouter();
   const redirectToCustomerPortal = async () => {
     try {
@@ -31,7 +26,6 @@ export default function ManageSubscriptionButton({ session }: Props) {
       <Button
         variant="slim"
         cta={false}
-        disabled={!session}
         onClick={redirectToCustomerPortal}
       >
         Otvoriť zákaznícky portál

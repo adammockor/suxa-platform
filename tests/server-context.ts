@@ -5,4 +5,5 @@ vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
   cache: (fn: unknown) => fn
 }));
-vi.mock('next/headers', () => ({ cookies: () => ({}) }));
+export const cookieStore = { getAll: vi.fn(() => []), set: vi.fn() };
+vi.mock('next/headers', () => ({ cookies: () => cookieStore }));

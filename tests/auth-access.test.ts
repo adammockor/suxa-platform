@@ -1,8 +1,10 @@
-import './server-context';
+import { cookieStore } from './server-context';
+import { createServerClient } from '@supabase/ssr';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { isValidElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import dashboard from '@/app/(dashboard)/page';
+import Navbar from '@/components/ui/Navbar/Navbar';
 import signIn from '@/app/signin/page';
 import signUp from '@/app/signup/page';
 import profile from '@/app/profile/page';
@@ -123,6 +125,7 @@ test('the dashboard offers registration before payment and lists members only wi
   const unpaid = renderToStaticMarkup(await dashboard());
   expect(unpaid).toContain('href="/member"');
   expect(unpaid).not.toContain('DirectoryFixture');
+  expect(admin.from).not.toHaveBeenCalled();
   setRows({ hasProfile: true, subscribed: true });
   expect(renderToStaticMarkup(await dashboard())).toContain('DirectoryFixture');
 });
@@ -142,21 +145,44 @@ test('after sign-out the next request cannot display or update the profile', asy
   expect(supabase.from).not.toHaveBeenCalled();
 });
 
-// #07: keep the safety requirements executable until the access checks are fixed.
-const strictAccess = process.env.STRICT_ACCESS === '1';
-
-test('an anonymous dashboard request does not read the privileged directory', async ({
-  skip
-}) => {
+test('an anonymous dashboard request does not read the privileged directory', async () => {
   await expect(dashboard()).rejects.toThrow(/^redirect:\/signin$/);
-  if (
-    !strictAccess &&
-    admin.from.mock.calls.length === 1 &&
-    admin.from.mock.calls[0][0] === 'subscriptions'
-  ) {
-    skip('#07: privileged directory read before redirect');
-  }
   expect(admin.from).not.toHaveBeenCalled();
+});
+
+test('a rejected identity cannot use existing membership data', async () => {
+  unverifiedSession();
+  setRows({ hasProfile: true, subscribed: true });
+  await expect(dashboard()).rejects.toThrow(/^redirect:\/signin$/);
+  expect(supabase.auth.getUser).toHaveBeenCalled();
+  expect(admin.from).not.toHaveBeenCalled();
+});
+
+test('navigation skips the membership lookup when identity verification fails', async () => {
+  unverifiedSession();
+  setRows({ hasProfile: true, subscribed: true });
+  await Navbar();
+  expect(supabase.auth.getUser).toHaveBeenCalledOnce();
+  expect(supabase.from).not.toHaveBeenCalled();
+});
+
+test('a profile action persists cookie expiry even when verification fails', async () => {
+  supabase.auth.getUser.mockImplementationOnce(async () => {
+    const options = vi.mocked(createServerClient).mock.calls[0][2];
+    await options.cookies.setAll!(
+      [{ name: 'expired', value: '', options: { maxAge: 0, path: '/' } }],
+      {}
+    );
+    return { data: { user: null }, error: new Error('Expired') };
+  });
+  await expect(update(null, new FormData())).resolves.toEqual({
+    type: 'error'
+  });
+  expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith('expired', '', {
+    maxAge: 0,
+    path: '/'
+  });
+  expect(supabase.from).not.toHaveBeenCalled();
 });
 
 function unverifiedSession() {
@@ -177,15 +203,10 @@ test('a denied profile change never returns success', async () => {
   });
 });
 
-test('unverified session data cannot trigger a profile write', async ({
-  skip
-}) => {
+test('unverified session data cannot trigger a profile write', async () => {
   const write = unverifiedSession();
   await expect(update(null, new FormData())).resolves.toEqual({
     type: 'error'
   });
-  if (!strictAccess && write.mock.calls.length === 1) {
-    skip('#07: profile update attempted without verified identity');
-  }
   expect(write).not.toHaveBeenCalled();
 });

@@ -1,13 +1,11 @@
-import { getSession, getSubscription } from '@/app/supabase-server';
+import { getUser, getSubscription } from '@/app/supabase-server';
 import { redirect } from 'next/navigation';
 
 export default async function Registration() {
-  const [session, subscription] = await Promise.all([
-    getSession(),
+  const [user, subscription] = await Promise.all([
+    getUser(),
     getSubscription()
   ]);
-
-  const user = session?.user;
 
   if (!user) {
     redirect('/signin');

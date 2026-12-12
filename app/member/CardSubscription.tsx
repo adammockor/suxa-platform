@@ -3,7 +3,6 @@
 import Card from '../profile/Card';
 import { Database } from '@/types_db';
 import ManageSubscriptionButton from './ManageSubscriptionButton';
-import { Session } from '@supabase/supabase-js';
 import { getStripe } from '@/utils/stripe-client';
 import { postData } from '@/utils/helpers';
 import { FormEventHandler, useState } from 'react';
@@ -26,11 +25,9 @@ interface SubscriptionWithProduct extends Subscription {
 
 function CardSubscription({
   subscription,
-  products,
-  session
+  products
 }: {
   subscription: SubscriptionWithProduct | null;
-  session: Session | null;
   products: ProductWithPrices[];
 }) {
   const productClenske = products.find(
@@ -66,7 +63,7 @@ function CardSubscription({
         )
       }
       footer={
-        subscription ? <ManageSubscriptionButton session={session} /> : null
+        subscription ? <ManageSubscriptionButton /> : null
       }
     >
       {[null, undefined, 'unpaid', 'past_due'].includes(

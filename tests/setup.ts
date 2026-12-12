@@ -15,12 +15,9 @@ vi.mock('resend', () => ({
 }));
 
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => admin }));
-vi.mock('@supabase/auth-helpers-nextjs', () => ({
-  createMiddlewareClient: () => supabase,
-  createPagesBrowserClient: () => supabase,
-  createRouteHandlerClient: () => supabase,
-  createServerActionClient: () => supabase,
-  createServerComponentClient: () => supabase
+vi.mock('@supabase/ssr', () => ({
+  createBrowserClient: () => supabase,
+  createServerClient: vi.fn(() => supabase)
 }));
 
 vi.mock('stripe', () => ({
