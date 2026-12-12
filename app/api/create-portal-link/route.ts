@@ -5,12 +5,13 @@ import { getURL } from '@/utils/helpers';
 
 export async function POST(req: Request) {
   if (req.method === 'POST') {
+    const headers = new Headers();
     try {
-      const { user } = await authenticatedClient();
+      const { user } = await authenticatedClient(headers);
       if (!user) {
         return Response.json(
           { error: { statusCode: 401, message: 'Unauthorized' } },
-          { status: 401 }
+          { status: 401, headers }
         );
       }
       const customer = await createOrRetrieveCustomer({
@@ -24,14 +25,16 @@ export async function POST(req: Request) {
         return_url: `${getURL()}/member`
       });
       return new Response(JSON.stringify({ url }), {
-        status: 200
+        status: 200,
+        headers
       });
     } catch (err: any) {
       console.log(err);
       return new Response(
         JSON.stringify({ error: { statusCode: 500, message: err.message } }),
         {
-          status: 500
+          status: 500,
+          headers
         }
       );
     }

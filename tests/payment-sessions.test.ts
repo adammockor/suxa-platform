@@ -1,4 +1,5 @@
-import './server-context';
+import { cookieStore } from './server-context';
+import { createServerClient } from '@supabase/ssr';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { POST as checkout } from '@/app/api/create-checkout-session/route';
 import { POST as portal } from '@/app/api/create-portal-link/route';
@@ -27,6 +28,43 @@ function customerMapping(customer: string | null) {
   admin.from.mockReturnValue({ select: () => ({ eq: match }), insert });
   return { match, insert };
 }
+
+const cacheHeaders = {
+  'Cache-Control': 'private, no-cache, no-store, must-revalidate, max-age=0',
+  Expires: '0',
+  Pragma: 'no-cache'
+};
+
+test.each([
+  ['checkout', checkout, checkoutRequest, stripe.checkout.sessions.create],
+  ['portal', portal, portalRequest, stripe.billingPortal.sessions.create]
+] as const)(
+  '%s forwards Supabase cache headers on refresh',
+  async (_, handler, request, create) => {
+    customerMapping('cus_existing');
+    create.mockResolvedValue({ id: 'cs_1', url: site });
+    for (const status of [200, 401, 500]) {
+      supabase.auth.getUser.mockImplementationOnce(async () => {
+        const { cookies } = vi.mocked(createServerClient).mock.lastCall![2];
+        await cookies.setAll!(
+          [{ name: 'session', value: 'fresh', options: { path: '/' } }],
+          cacheHeaders
+        );
+        if (status === 500) throw new Error('Auth unavailable after refresh');
+        return { data: { user: status === 401 ? null : user } };
+      });
+      const response = await handler(request());
+      expect(response.status).toBe(status);
+      for (const [name, value] of Object.entries(cacheHeaders)) {
+        expect(response.headers.get(name)).toBe(value);
+      }
+    }
+    expect(cookieStore.set).toHaveBeenCalledTimes(3);
+    const unchanged = await handler(request());
+    expect(unchanged.status).toBe(200);
+    expect(unchanged.headers.has('Pragma')).toBe(false);
+  }
+);
 
 test('anonymous checkout is refused before customer creation', async () => {
   supabase.auth.getUser.mockResolvedValue({ data: { user: null } });

@@ -1,12 +1,15 @@
 import { cookies } from 'next/headers';
 import { serverClient } from './supabase-ssr';
 
-// Route handlers and Server Actions can persist cookie changes.
-export async function authenticatedClient() {
+// Route handlers own their response headers. Next.js sets no-store for Server Actions.
+export async function authenticatedClient(responseHeaders?: Headers) {
   const store = await cookies();
   const supabase = serverClient({
     getAll: () => store.getAll(),
-    setAll(changes) {
+    setAll(changes, cacheHeaders) {
+      for (const [name, value] of Object.entries(cacheHeaders)) {
+        responseHeaders?.set(name, value);
+      }
       for (const { name, value, options } of changes) {
         store.set(name, value, options);
       }
