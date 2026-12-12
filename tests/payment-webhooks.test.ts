@@ -119,7 +119,8 @@ function subscriptionStorage(status: string) {
       }
     })
   }));
-  const update = vi.fn(() => ({ eq: () => ({ error: null }) }));
+  const matchUser = vi.fn().mockResolvedValue({ error: null });
+  const update = vi.fn(() => ({ eq: matchUser }));
   admin.from.mockImplementation((table: string) => {
     switch (table) {
       case 'customers':
@@ -146,18 +147,31 @@ function subscriptionStorage(status: string) {
       billing_details: { name: 'Test', phone: '000', address: { city: 'Test' } }
     }
   });
-  return { upsert, customer, member, update };
+  return { upsert, customer, member, update, matchUser };
 }
 
 test.each([
-  ['customer.subscription.created', 'trialing', true],
-  ['customer.subscription.updated', 'active', false],
-  ['customer.subscription.deleted', 'canceled', false],
-  ['checkout.session.completed', 'active', true]
-] as const)(
-  'synchronizes %s and triggers only its side effects',
-  async (type, status, copyBilling) => {
-    const { upsert, customer, member, update } = subscriptionStorage(status);
+  {
+    type: 'customer.subscription.created',
+    status: 'trialing',
+    copyBilling: true
+  },
+  {
+    type: 'customer.subscription.updated',
+    status: 'active',
+    copyBilling: false
+  },
+  {
+    type: 'customer.subscription.deleted',
+    status: 'canceled',
+    copyBilling: false
+  },
+  { type: 'checkout.session.completed', status: 'active', copyBilling: true }
+])(
+  'synchronizes $type and triggers only its side effects',
+  async ({ type, status, copyBilling }) => {
+    const { upsert, customer, member, update, matchUser } =
+      subscriptionStorage(status);
     const email = 'member@example.invalid';
     admin.auth.admin.getUserById.mockResolvedValue({
       data: { user: { email } }
@@ -173,13 +187,26 @@ test.each([
     );
     expect(stripe.subscriptions.retrieve).toHaveBeenCalledExactlyOnceWith(
       'sub_1',
-      expect.anything()
+      { expand: ['default_payment_method'] }
     );
     expect(upsert).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ id: 'sub_1', user_id: 'user-42', status })
     ]);
-    expect(update).toHaveBeenCalledTimes(copyBilling ? 1 : 0);
-    expect(stripe.customers.update).toHaveBeenCalledTimes(copyBilling ? 1 : 0);
+    if (copyBilling) {
+      expect(stripe.customers.update).toHaveBeenCalledExactlyOnceWith('cus_1', {
+        name: 'Test',
+        phone: '000',
+        address: { city: 'Test' }
+      });
+      expect(update).toHaveBeenCalledExactlyOnceWith({
+        billing_address: { city: 'Test' },
+        payment_method: { last4: '1234' }
+      });
+      expect(matchUser).toHaveBeenCalledExactlyOnceWith('id', 'user-42');
+    } else {
+      expect(update).not.toHaveBeenCalled();
+      expect(stripe.customers.update).not.toHaveBeenCalled();
+    }
     if (completed) {
       expect(member).toHaveBeenCalledExactlyOnceWith('id', 'sub_1');
       expect(admin.auth.admin.getUserById).toHaveBeenCalledExactlyOnceWith(
