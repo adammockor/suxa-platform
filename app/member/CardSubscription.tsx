@@ -5,7 +5,7 @@ import { Database } from '@/types_db';
 import ManageSubscriptionButton from './ManageSubscriptionButton';
 import { getStripe } from '@/utils/stripe-client';
 import { postData } from '@/utils/helpers';
-import { FormEventHandler, useState } from 'react';
+import { SubmitEventHandler, useState } from 'react';
 import Button from '@/components/ui/Button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/ui/radio-group';
 import { Label } from '@/components/ui/ui/label';
@@ -82,10 +82,6 @@ function CardSubscription({
 
 export default CardSubscription;
 
-interface BuySubscriptionForm extends HTMLFormElement {
-  price: HTMLInputElement;
-}
-
 function BuySubscription({
   product,
   subscription
@@ -95,7 +91,7 @@ function BuySubscription({
 }) {
   const [priceIdLoading, setPriceIdLoading] = useState<string>();
 
-  const handleCheckout: FormEventHandler<BuySubscriptionForm> = async (
+  const handleCheckout: SubmitEventHandler<HTMLFormElement> = async (
     event
   ) => {
     event.preventDefault();
@@ -104,9 +100,8 @@ function BuySubscription({
       return alert('Zaplatenie členského príspevku nie je dostupné');
     }
 
-    const price = product.prices.find(
-      (price) => price.id === event.currentTarget.price.value
-    );
+    const priceId = new FormData(event.currentTarget).get('price');
+    const price = product.prices.find((price) => price.id === priceId);
 
     if (!price) {
       return alert('Zvolená cena nie je podporovaná');

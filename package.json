@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "stripe:listen": "stripe listen --forward-to=localhost:3000/api/webhooks",
     "generate-types": "npx supabase gen types typescript --project-id jlwiskqbpzmbzlezrofu --schema public > types_db.ts"
   },
@@ -23,9 +23,9 @@
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "classnames": "^2.5.1",
-    "next": "14.2.35",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-merge-refs": "^2.1.1",
     "resend": "^2.1.0",
     "stripe": "^12.18.0",
@@ -34,11 +34,11 @@
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^3.7.2",
     "@types/node": "^20.19.43",
-    "@types/react": "^18.3.32",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "autoprefixer": "^10.7.1",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "13.5.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "^8.10.2",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-tailwindcss": "^3.18.3",
@@ -61,7 +61,6 @@
   },
   "pnpm": {
     "overrides": {
-      "next@14.2.35>postcss": "8.5.35",
       "supabase@1.226.4>tar": "7.5.24"
     }
   }

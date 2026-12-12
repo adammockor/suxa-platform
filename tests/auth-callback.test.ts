@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { expect, test, vi } from 'vitest';
 import { createServerClient } from '@supabase/ssr';
 import { GET } from '@/app/auth/callback/route';
-import { middleware } from '@/middleware';
+import { proxy } from '@/proxy';
 import { supabase } from './clients';
 
 const origin = 'https://members.example.invalid';
@@ -41,22 +41,22 @@ test.each([
   expect(response.headers.get('location')).toBe(origin + path);
 });
 
-test('middleware verifies the user and lets pages decide access', async () => {
+test('proxy verifies the user and lets pages decide access', async () => {
   supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
 
-  const response = await middleware(new NextRequest(origin + '/profile'));
+  const response = await proxy(new NextRequest(origin + '/profile'));
 
   expect(supabase.auth.getUser).toHaveBeenCalledOnce();
   expect(response.headers.get('x-middleware-next')).toBe('1');
   expect(response.headers.has('location')).toBe(false);
 });
 
-test.each(['middleware', 'callback'])(
+test.each(['proxy', 'callback'])(
   '%s propagates refreshed cookies and cache headers',
   async (route) => {
     const request = new NextRequest(
       origin +
-        (route === 'middleware' ? '/profile' : '/auth/callback?code=sample'),
+        (route === 'proxy' ? '/profile' : '/auth/callback?code=sample'),
       {
         headers: { cookie: 'session=old; theme=dark' }
       }
@@ -83,7 +83,7 @@ test.each(['middleware', 'callback'])(
     supabase.auth.getUser.mockImplementation(refresh);
     supabase.auth.exchangeCodeForSession.mockImplementation(refresh);
     const response =
-      route === 'middleware' ? await middleware(request) : await GET(request);
+      route === 'proxy' ? await proxy(request) : await GET(request);
     expect(response.cookies.get('session')).toMatchObject({
       value: 'fresh',
       secure: true
@@ -91,7 +91,7 @@ test.each(['middleware', 'callback'])(
     expect(response.cookies.get('stale')?.maxAge).toBe(0);
     expect(response.headers.get('cache-control')).toContain('no-store');
     expect(response.headers.get('pragma')).toBe('no-cache');
-    if (route === 'middleware') {
+    if (route === 'proxy') {
       const forwarded = response.headers.get('x-middleware-request-cookie');
       expect(forwarded).toContain('session=fresh');
       expect(forwarded).toContain('theme=dark');

@@ -8,7 +8,7 @@ export const config = {
   ]
 };
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const response = NextResponse.next();
   const supabase = requestClient(request, response);
   await supabase.auth.getUser();

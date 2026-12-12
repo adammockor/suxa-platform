@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormStatus, useFormState } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import Button from '@/components/ui/Button';
 import { update } from './actions';
 import { User } from '@supabase/supabase-js';
@@ -13,7 +14,7 @@ import CardBio from './CardBio';
 import CardCommunity from './CardCommunity';
 
 const initialState = {
-  type: null
+  type: ''
 };
 
 function Profile({
@@ -23,7 +24,7 @@ function Profile({
   userDetails: Database['public']['Tables']['users']['Row'];
   user: User;
 }) {
-  const [{ type }, formAction] = useFormState(update, initialState);
+  const [{ type }, formAction] = useActionState(update, initialState);
 
   return (
     <ProfileForm
