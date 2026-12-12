@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { POST } from '@/app/api/webhooks/route';
 import { admin, sendEmail, stripeClient as stripe } from './clients';
 
@@ -106,7 +107,13 @@ const checkout = {
   subscription: 'sub_1',
   customer: 'cus_1'
 };
-function subscriptionStorage(status: string) {
+function subscriptionStorage(
+  status: string,
+  profile: { id: string; name: string | null } | null = {
+    id: 'user-42',
+    name: 'Test'
+  }
+) {
   const upsert = vi.fn().mockResolvedValue({ error: null });
   const customer = vi.fn(() => ({
     single: () => ({ data: { id: 'user-42' } })
@@ -114,8 +121,8 @@ function subscriptionStorage(status: string) {
   const member = vi.fn(() => ({
     single: () => ({
       data: {
-        current_period_end: '2030-01-01T12:00:00Z',
-        users: { id: 'user-42', name: 'Test' }
+        current_period_end: new Date(2030, 0, 15, 12).toISOString(),
+        users: profile
       }
     })
   }));
@@ -233,3 +240,73 @@ test('a failed subscription write returns 400 without sending a welcome email', 
   expect(member).not.toHaveBeenCalled();
   expect(sendEmail).not.toHaveBeenCalled();
 });
+
+test('completed membership checkout sends one personalized welcome with the Slovak end date', async () => {
+  const { upsert, member } = subscriptionStorage('active', {
+    id: 'user-42',
+    name: 'Eva'
+  });
+  const email = 'eva@example.invalid';
+  admin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email } } });
+  await accepted('checkout.session.completed', checkout);
+  expect(upsert).toHaveBeenCalledOnce();
+  expect(upsert).toHaveBeenCalledBefore(member);
+  expect(member).toHaveBeenCalledBefore(sendEmail);
+  expect(sendEmail).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      to: [email],
+      subject: 'Vitaj v SUXA!'
+    })
+  );
+  const [[message]] = sendEmail.mock.calls;
+  const html = renderToStaticMarkup(message.react);
+  expect(html).toContain('Vitaj v SUXA, Eva!');
+  expect(html).toContain('15.1.2030');
+});
+
+test('checkout without a linked profile skips the email lookup and delivery', async () => {
+  const { upsert, member } = subscriptionStorage('active', null);
+  await accepted('checkout.session.completed', checkout);
+  expect(upsert).toHaveBeenCalledOnce();
+  expect(member).toHaveBeenCalledExactlyOnceWith('id', 'sub_1');
+  expect(admin.auth.admin.getUserById).not.toHaveBeenCalled();
+  expect(sendEmail).not.toHaveBeenCalled();
+});
+
+test('a member without an email address receives no welcome message', async () => {
+  const { upsert } = subscriptionStorage('active');
+  admin.auth.admin.getUserById.mockResolvedValue({
+    data: { user: { email: null } }
+  });
+  await accepted('checkout.session.completed', checkout);
+  expect(upsert).toHaveBeenCalledOnce();
+  expect(admin.auth.admin.getUserById).toHaveBeenCalledExactlyOnceWith(
+    'user-42'
+  );
+  expect(sendEmail).not.toHaveBeenCalled();
+});
+
+test.each(['rejection', 'error response'])(
+  'checkout remains acknowledged after a Resend %s',
+  async (failure) => {
+    const { upsert } = subscriptionStorage('active');
+    const email = 'member@example.invalid';
+    admin.auth.admin.getUserById.mockResolvedValue({
+      data: { user: { email } }
+    });
+    if (failure === 'rejection') {
+      sendEmail.mockRejectedValueOnce(new Error('Delivery unavailable'));
+    } else {
+      sendEmail.mockResolvedValueOnce({
+        data: null,
+        error: { message: 'Delivery unavailable' }
+      });
+    }
+    await accepted('checkout.session.completed', checkout);
+    expect(upsert).toHaveBeenCalledOnce();
+    expect(upsert).toHaveBeenCalledBefore(sendEmail);
+    expect(sendEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: [email] })
+    );
+  }
+);
