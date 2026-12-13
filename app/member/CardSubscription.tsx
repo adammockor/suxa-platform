@@ -30,8 +30,10 @@ function CardSubscription({
   subscription: SubscriptionWithProduct | null;
   products: ProductWithPrices[];
 }) {
+  const membershipProductId =
+    process.env.NEXT_PUBLIC_STRIPE_MEMBERSHIP_PRODUCT_ID || 'prod_OyC2BoQitp16Ll';
   const productClenske = products.find(
-    (product) => product.id === 'prod_OyC2BoQitp16Ll'
+    (product) => product.id === membershipProductId
   );
 
   const subscriptionPrice =
@@ -124,7 +126,7 @@ function BuySubscription({
     }
   };
 
-  if (!product?.prices) {
+  if (!product?.prices?.length) {
     return (
       <span className="text-red-600">
         Zaplatenie členského príspevku nie je dostupné
