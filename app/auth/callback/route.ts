@@ -1,25 +1,16 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
-import { NextResponse } from 'next/server'
-
-import type { NextRequest } from 'next/server'
-import type { Database } from '@/types_db'
+import { NextResponse, type NextRequest } from 'next/server';
+import { requestClient } from '@/app/supabase-ssr';
 
 export async function GET(request: NextRequest) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get('code');
-  const source = requestUrl.searchParams.get('source');
+  const { origin, searchParams } = new URL(request.url);
+  const code = searchParams.get('code');
+  const path = searchParams.get('source') === 'signup' ? '/registration' : '/';
+  const response = NextResponse.redirect(new URL(path, origin));
 
   if (code) {
-    const supabase = createRouteHandlerClient<Database>({ cookies });
+    const supabase = requestClient(request, response);
     await supabase.auth.exchangeCodeForSession(code);
   }
 
-  let redirectUrl = requestUrl.origin;
-  if (source === 'signup') {
-    redirectUrl = `${redirectUrl}/registration`;
-  }
-
-  // URL to redirect to after sign in process completes
-  return NextResponse.redirect(redirectUrl);
+  return response;
 }

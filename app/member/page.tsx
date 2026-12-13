@@ -2,20 +2,18 @@ import {
   getUserDetails,
   getSubscription,
   getActiveProductsWithPrices,
-  getSession
+  getUser
 } from '@/app/supabase-server';
 import CardSubscription from './CardSubscription';
 import { redirect } from 'next/navigation';
 
 export default async function Profile() {
-  const [session, userDetails, subscription, products] = await Promise.all([
-    getSession(),
+  const [user, userDetails, subscription, products] = await Promise.all([
+    getUser(),
     getUserDetails(),
     getSubscription(),
     getActiveProductsWithPrices()
   ]);
-
-  const user = session?.user;
 
   if (!user || !userDetails) {
     redirect('/signin');
@@ -49,7 +47,6 @@ export default async function Profile() {
           </div>
         </div>
         <CardSubscription
-          session={session}
           subscription={subscription}
           products={products}
         />

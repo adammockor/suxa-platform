@@ -5,18 +5,12 @@ import Logo from '@/components/icons/Logo';
 import s from './Navbar.module.css';
 import NavMenu from './NavMenu';
 import UserSessionButton from './UserSessionButton';
-import { getSession, getSubscription } from '@/app/supabase-server';
+import { getUser, getSubscription } from '@/app/supabase-server';
 import MobileMenu from './MobileMenu';
 
 export default async function Navbar() {
-  const [session, subscription] = await Promise.all([
-    getSession(),
-    getSubscription()
-  ]);
-
-  const user = session?.user;
-
-  const isUserMember = subscription;
+  const user = await getUser();
+  const isUserMember = user ? Boolean(await getSubscription()) : false;
 
   return (
     <nav className={s.root}>

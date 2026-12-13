@@ -1,13 +1,12 @@
-import { getSession, getSubscription } from '@/app/supabase-server';
+import Link from 'next/link';
+import { getUser, getSubscription } from '@/app/supabase-server';
 import { redirect } from 'next/navigation';
 
 export default async function Registration() {
-  const [session, subscription] = await Promise.all([
-    getSession(),
+  const [user, subscription] = await Promise.all([
+    getUser(),
     getSubscription()
   ]);
-
-  const user = session?.user;
 
   if (!user) {
     redirect('/signin');
@@ -53,7 +52,7 @@ export default async function Registration() {
                 </span>
               </li>
               <li>
-                👀 Pozri sa kto ďalší je v SUXA v <a href="/">zozname členov</a>
+                👀 Pozri sa kto ďalší je v SUXA v <Link href="/">zozname členov</Link>
                 .
               </li>
               <li>

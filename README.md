@@ -1,67 +1,47 @@
-# SUXA členská platforma
+# Členská platforma SUXA
 
-## Features
+Členská zóna, kde si členovia SUXA spravujú profil a ročné členstvo a nájdu ďalších ľudí z komunity.
 
-- Secure user management and authentication with [Supabase](https://supabase.io/docs/guides/auth)
-- Powerful data access & management tooling on top of PostgreSQL with [Supabase](https://supabase.io/docs/guides/database)
-- Integration with [Stripe Checkout](https://stripe.com/docs/payments/checkout) and the [Stripe customer portal](https://stripe.com/docs/billing/subscriptions/customer-portal)
-- Automatic syncing of pricing plans and subscription statuses via [Stripe webhooks](https://stripe.com/docs/webhooks)
+- Registrovať sa ako člen a prihlásiť cez odkaz v e-maile bez hesla.
+- Upraviť si profil a rozhodnúť, či ostatní členovia uvidia ich e-mail.
+- Prezerať si adresár členov a pristupovať k Slacku a dokumentom v Slite.
+- Vybrať si výšku ročného príspevku, zaplatiť kartou a spravovať predplatné v Stripe.
 
-## Demo
+## Lokálne spustenie
 
-- https://subscription-payments.vercel.app/
+Potrebuješ Node.js 26 (verzia v `.node-version`), pnpm 10.19.0, spustený Docker, Supabase CLI 3 a Vercel CLI. V koreňovom priečinku repozitára prepoj **existujúci projekt SUXA** na Verceli a stiahni premenné pre Development.
 
-[![Screenshot of demo](./public/demo.png)](https://subscription-payments.vercel.app/)
-
-## Architecture
-
-![Architecture diagram](./public/architecture_diagram.svg)
-
-## Develop locally
-
-If you haven't already done so, clone your Github repository to your local machine.
-
-Next, use the [Vercel CLI](https://vercel.com/download) to link your project:
-
-```bash
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
 vercel login
 vercel link
+vercel env pull .env.local --environment=development
+supabase start
 ```
 
-### Setting up the env vars locally
+Pri prvom spustení Supabase načíta migrácie aj testovacie dáta. V `.env.local` skontroluj lokálnu adresu Supabase (`http://127.0.0.1:54321`) a príslušné kľúče. Pre lokálny web a testovací produkt nastav tieto hodnoty.
 
-Use the Vercel CLI to download the development env vars:
-
-```bash
-vercel env pull .env.local
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_STRIPE_MEMBERSHIP_PRODUCT_ID=prod_PfetHZexsaB1VB
 ```
 
-Running this command will create a new `.env.local` file in your project folder. For security purposes, you will need to set the `SUPABASE_SERVICE_ROLE_KEY` manually from your [Supabase dashboard](https://app.supabase.io/) (`Settings > API`).
+Spusti `pnpm dev` a otvor [localhost:3000](http://localhost:3000). Prihlasovací odkaz nájdeš v [Mailpite](http://localhost:54324). Databázu si môžeš prezrieť v [Supabase Studio](http://localhost:54323).
 
-### Use the Stripe CLI to test webhooks
+### Testovanie platieb
 
-[Install the Stripe CLI](https://stripe.com/docs/stripe-cli) and [link your Stripe account](https://stripe.com/docs/stripe-cli#login-account).
+V Stripe CLI vyber **SUXA KURZY → Test mode**. V druhom termináli spusti nasledujúce príkazy.
 
-Next, start local webhook forwarding:
-
-```bash
-stripe listen --forward-to=localhost:3000/api/webhooks
+```sh
+stripe login
+stripe listen --forward-to localhost:3000/api/webhooks \
+  --events product.created,product.updated,price.created,price.updated,checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted
 ```
 
-Running this Stripe command will print a webhook secret (such as, `whsec_***`) to the console. Set `STRIPE_WEBHOOK_SECRET` to this value in your `.env.local` file.
+Nechaj príkaz bežať. Podpisový kľúč z výstupu ulož do `STRIPE_WEBHOOK_SECRET` v `.env.local` a reštartuj `pnpm dev`. Použi iba testovacie Stripe kľúče a novú registráciu, napríklad `delivered+suxa-test-01@resend.dev`. Uvítací e-mail po platbe ide cez Resend mimo Mailpitu.
 
-### Install dependencies and run the Next.js client
+## Nasadenie na Vercel
 
-In a separate terminal, run the following commands to install dependencies and start the development server:
+V prepojenom projekte skontroluj premenné **Production** pre Supabase, Stripe a Resend. Nastav `NEXT_PUBLIC_SITE_URL` na produkčnú doménu s HTTPS. Pre členstvo použi živé ID produktu alebo ponechaj pôvodné predvolené ID. Stripe webhook musí smerovať na `/api/webhooks` na produkčnej doméne a používať vlastný podpisový kľúč.
 
-```bash
-npm install
-npm run dev
-# or
-yarn
-yarn dev
-```
-
-Note that webhook forwarding and the development server must be running concurrently in two separate terminals for the application to work correctly.
-
-Finally, navigate to [http://localhost:3000](http://localhost:3000) in your browser to see the application rendered.
+Spusti `pnpm test`. Ak testy prejdú, vytvor náhľad príkazom `vercel`. Po kontrole náhľadu nasaď aplikáciu do produkcie príkazom `vercel --prod`.

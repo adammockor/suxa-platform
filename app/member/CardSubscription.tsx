@@ -3,10 +3,9 @@
 import Card from '../profile/Card';
 import { Database } from '@/types_db';
 import ManageSubscriptionButton from './ManageSubscriptionButton';
-import { Session } from '@supabase/supabase-js';
 import { getStripe } from '@/utils/stripe-client';
 import { postData } from '@/utils/helpers';
-import { FormEventHandler, useState } from 'react';
+import { SubmitEventHandler, useState } from 'react';
 import Button from '@/components/ui/Button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/ui/radio-group';
 import { Label } from '@/components/ui/ui/label';
@@ -26,15 +25,15 @@ interface SubscriptionWithProduct extends Subscription {
 
 function CardSubscription({
   subscription,
-  products,
-  session
+  products
 }: {
   subscription: SubscriptionWithProduct | null;
-  session: Session | null;
   products: ProductWithPrices[];
 }) {
+  const membershipProductId =
+    process.env.NEXT_PUBLIC_STRIPE_MEMBERSHIP_PRODUCT_ID || 'prod_OyC2BoQitp16Ll';
   const productClenske = products.find(
-    (product) => product.id === 'prod_OyC2BoQitp16Ll'
+    (product) => product.id === membershipProductId
   );
 
   const subscriptionPrice =
@@ -66,7 +65,7 @@ function CardSubscription({
         )
       }
       footer={
-        subscription ? <ManageSubscriptionButton session={session} /> : null
+        subscription ? <ManageSubscriptionButton /> : null
       }
     >
       {[null, undefined, 'unpaid', 'past_due'].includes(
@@ -85,10 +84,6 @@ function CardSubscription({
 
 export default CardSubscription;
 
-interface BuySubscriptionForm extends HTMLFormElement {
-  price: HTMLInputElement;
-}
-
 function BuySubscription({
   product,
   subscription
@@ -98,7 +93,7 @@ function BuySubscription({
 }) {
   const [priceIdLoading, setPriceIdLoading] = useState<string>();
 
-  const handleCheckout: FormEventHandler<BuySubscriptionForm> = async (
+  const handleCheckout: SubmitEventHandler<HTMLFormElement> = async (
     event
   ) => {
     event.preventDefault();
@@ -107,9 +102,8 @@ function BuySubscription({
       return alert('Zaplatenie členského príspevku nie je dostupné');
     }
 
-    const price = product.prices.find(
-      (price) => price.id === event.currentTarget.price.value
-    );
+    const priceId = new FormData(event.currentTarget).get('price');
+    const price = product.prices.find((price) => price.id === priceId);
 
     if (!price) {
       return alert('Zvolená cena nie je podporovaná');
@@ -132,7 +126,7 @@ function BuySubscription({
     }
   };
 
-  if (!product?.prices) {
+  if (!product?.prices?.length) {
     return (
       <span className="text-red-600">
         Zaplatenie členského príspevku nie je dostupné

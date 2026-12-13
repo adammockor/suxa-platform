@@ -94,7 +94,6 @@ function CardJob({
           <select
             name="job_role"
             className="w-full p-3 rounded-md bg-white text-black"
-            placeholder="Your job role"
             value={getRoleSelectValue(role ?? '')}
             onChange={handleRoleChange}
             required

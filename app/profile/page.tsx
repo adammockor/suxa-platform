@@ -1,18 +1,15 @@
 import {
   getUserDetails,
-  getSubscription,
-  getSession
+  getUser
 } from '@/app/supabase-server';
 import { redirect } from 'next/navigation';
 import ProfileForm from './Profile';
 
 export default async function Profile() {
-  const [session, userDetails] = await Promise.all([
-    getSession(),
+  const [user, userDetails] = await Promise.all([
+    getUser(),
     getUserDetails()
   ]);
-
-  const user = session?.user;
 
   if (!user || !userDetails) {
     redirect('/signin');

@@ -7,12 +7,12 @@ import s from './Navbar.module.css';
 import Link from 'next/link';
 import { User } from '@supabase/supabase-js';
 
+const Wrapper = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex justify-end flex-1 space-x-8">{children}</div>
+);
+
 export default function UserSessionButton({ user }: { user?: User }) {
   const currentRoute = usePathname();
-
-  const Wrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex justify-end flex-1 space-x-8">{children}</div>
-  );
 
   if (currentRoute === '/signin') {
     return (

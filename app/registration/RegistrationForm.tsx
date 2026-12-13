@@ -2,7 +2,8 @@
 
 import { Database } from '@/types_db';
 import { User } from '@supabase/supabase-js';
-import { useFormStatus, useFormState } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { update } from '../profile/actions';
 import ProfileForm from '../profile/ProfileForm';
 import Button from '@/components/ui/Button';
@@ -14,7 +15,7 @@ import CardBio from '../profile/CardBio';
 import CardCommunity from '../profile/CardCommunity';
 import GDPRConsent from '../profile/GDPRConsent';
 const initialState = {
-  type: null
+  type: ''
 };
 
 function RegistrationForm({
@@ -25,7 +26,7 @@ function RegistrationForm({
   user: User;
   redirectOnSuccess?: string;
 }) {
-  const [{ type }, formAction] = useFormState(update, initialState);
+  const [{ type }, formAction] = useActionState(update, initialState);
 
   return (
     <ProfileForm

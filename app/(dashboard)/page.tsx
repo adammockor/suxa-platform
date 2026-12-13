@@ -1,5 +1,5 @@
 import {
-  getSession,
+  getUser,
   getSubscription,
   getUserDetails
 } from './../supabase-server';
@@ -11,17 +11,16 @@ import cn from 'classnames';
 import MemberCard, { Member } from './MemberCard';
 
 export default async function Dashboard() {
-  const [session, subscription, members, userDetails] = await Promise.all([
-    getSession(),
+  const [user, subscription, userDetails] = await Promise.all([
+    getUser(),
     getSubscription(),
-    getMembers(),
     getUserDetails()
   ]);
 
   let profileIncomplete =
     !userDetails?.job_role || !userDetails?.name || !userDetails?.surename;
 
-  if (!session) {
+  if (!user) {
     redirect('/signin');
   }
 
@@ -69,6 +68,7 @@ export default async function Dashboard() {
     );
   }
 
+  const members = await getMembers();
   return (
     <>
       <h1 className="text-4xl lg:text-6xl font-extrabold text-white text-center">

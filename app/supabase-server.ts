@@ -1,28 +1,24 @@
-import { Database } from '@/types_db';
-import { createServerComponentClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
+import { serverClient } from './supabase-ssr';
 
-export const createServerSupabaseClient = cache(() => {
-  const cookieStore = cookies();
-  return createServerComponentClient<Database>({ cookies: () => cookieStore });
+const createServerSupabaseClient = cache(async () => {
+  const store = await cookies();
+  return serverClient({
+    getAll: () => store.getAll(),
+    // Server Components are read-only. Middleware persists refreshed cookies.
+    setAll: () => {}
+  });
 });
 
-export async function getSession() {
-  const supabase = createServerSupabaseClient();
-  try {
-    const {
-      data: { session }
-    } = await supabase.auth.getSession();
-    return session;
-  } catch (error) {
-    console.error('Error:', error);
-    return null;
-  }
-}
+export const getUser = cache(async () => {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.auth.getUser();
+  return error ? undefined : data.user ?? undefined;
+});
 
 export async function getUserDetails() {
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   try {
     const { data: userDetails } = await supabase
       .from('users')
@@ -36,7 +32,7 @@ export async function getUserDetails() {
 }
 
 export async function getSubscription() {
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   try {
     const { data: subscription } = await supabase
       .from('subscriptions')
@@ -52,7 +48,7 @@ export async function getSubscription() {
 }
 
 export const getActiveProductsWithPrices = async () => {
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from('products')
     .select('*, prices(*)')

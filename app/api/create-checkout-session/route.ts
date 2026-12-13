@@ -1,29 +1,25 @@
-import { cookies, headers } from 'next/headers';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { authenticatedClient } from '@/app/supabase-mutations';
 import { stripe } from '@/utils/stripe';
 import { createOrRetrieveCustomer } from '@/utils/supabase-admin';
 import { getURL } from '@/utils/helpers';
-import { Database } from '@/types_db';
 
 export async function POST(req: Request) {
   if (req.method === 'POST') {
-    // 1. Destructure the price and quantity from the POST body
-    const { price, quantity = 1, metadata = {} } = await req.json();
-
+    const headers = new Headers();
     try {
-      // 2. Get the user from Supabase auth
-      const supabase = createRouteHandlerClient<Database>({ cookies });
-      const {
-        data: { user }
-      } = await supabase.auth.getUser();
-
-      // 3. Retrieve or create the customer in Stripe
+      const { user } = await authenticatedClient(headers);
+      if (!user) {
+        return Response.json(
+          { error: { statusCode: 401, message: 'Unauthorized' } },
+          { status: 401, headers }
+        );
+      }
+      const { price, quantity = 1, metadata = {} } = await req.json();
       const customer = await createOrRetrieveCustomer({
-        uuid: user?.id || '',
-        email: user?.email || ''
+        uuid: user.id,
+        email: user.email || ''
       });
 
-      // 4. Create a checkout session in Stripe
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ['card'],
         billing_address_collection: 'required',
@@ -49,19 +45,20 @@ export async function POST(req: Request) {
 
       if (session) {
         return new Response(JSON.stringify({ sessionId: session.id }), {
-          status: 200
+          status: 200,
+          headers
         });
       } else {
         return new Response(
           JSON.stringify({
             error: { statusCode: 500, message: 'Session is not defined' }
           }),
-          { status: 500 }
+          { status: 500, headers }
         );
       }
     } catch (err: any) {
       console.log(err);
-      return new Response(JSON.stringify(err), { status: 500 });
+      return new Response(JSON.stringify(err), { status: 500, headers });
     }
   } else {
     return new Response('Method Not Allowed', {

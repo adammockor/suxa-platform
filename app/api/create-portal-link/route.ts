@@ -1,38 +1,40 @@
-import { cookies } from 'next/headers';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { authenticatedClient } from '@/app/supabase-mutations';
 import { stripe } from '@/utils/stripe';
 import { createOrRetrieveCustomer } from '@/utils/supabase-admin';
 import { getURL } from '@/utils/helpers';
-import { Database } from '@/types_db';
 
 export async function POST(req: Request) {
   if (req.method === 'POST') {
+    const headers = new Headers();
     try {
-      const supabase = createRouteHandlerClient<Database>({cookies});
-      const {
-        data: { user }
-      } = await supabase.auth.getUser();
-
-      if (!user) throw Error('Could not get user');
+      const { user } = await authenticatedClient(headers);
+      if (!user) {
+        return Response.json(
+          { error: { statusCode: 401, message: 'Unauthorized' } },
+          { status: 401, headers }
+        );
+      }
       const customer = await createOrRetrieveCustomer({
-        uuid: user.id || '',
+        uuid: user.id,
         email: user.email || ''
       });
 
       if (!customer) throw Error('Could not get customer');
       const { url } = await stripe.billingPortal.sessions.create({
         customer,
-        return_url: `${getURL()}/member`
+        return_url: new URL('/member', getURL()).href
       });
       return new Response(JSON.stringify({ url }), {
-        status: 200
+        status: 200,
+        headers
       });
     } catch (err: any) {
       console.log(err);
       return new Response(
         JSON.stringify({ error: { statusCode: 500, message: err.message } }),
         {
-          status: 500
+          status: 500,
+          headers
         }
       );
     }
