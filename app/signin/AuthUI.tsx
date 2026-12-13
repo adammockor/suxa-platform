@@ -1,7 +1,7 @@
 'use client';
 
 import { useSupabase } from '@/app/supabase-provider';
-import { getURL } from '@/utils/helpers';
+import { getAuthCallbackUrl } from '@/app/auth/callback-url';
 import { Auth } from '@supabase/auth-ui-react';
 import { ThemeSupa } from '@supabase/auth-ui-shared';
 
@@ -15,7 +15,7 @@ export default function AuthUI() {
         view="magic_link"
         magicLink={true}
         showLinks={false}
-        redirectTo={`${getURL()}/auth/callback?source=signin`}
+        redirectTo={getAuthCallbackUrl('signin')}
         localization={{
           variables: {
             magic_link: {
